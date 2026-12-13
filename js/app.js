@@ -143,7 +143,17 @@ function showHome() {
   const caption = el("span", "VERSO L’IGNOTO, INSIEME", "hero-caption");
   visual.append(caption);
   hero.append(copy, visual);
-  main.append(hero, stats());
+  // Lo speciale resta fuori dalle tappe e dall’archivio della Bussola.
+  const special = el("section", undefined, "section-head");
+  const title = el("div");
+  title.append(
+    el("p", "SPECIALE NATALIZIO", "eyebrow"),
+    el("h2", "Babbo Natale – Missione Regali"),
+  );
+  const play = el("a", "Gioca allo speciale", "button");
+  play.href = "./games/missione-regali/index.html";
+  special.append(title, play);
+  main.append(hero, stats(), special);
   const head = el("div", undefined, "section-head");
   const words = el("div");
   words.append(
