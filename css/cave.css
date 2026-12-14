@@ -640,3 +640,57 @@
   transform-origin: 50px 50px;
   animation: cave-gear-turn 3s linear infinite;
 }
+
+/* Interazioni junior tramite due tocchi e suggerimenti vicino alla prova. */
+.cave-game button{min-height:52px;min-width:48px}
+.cave-help{padding:12px;border:2px solid #8bdac8;border-radius:14px;background:#102d43;margin:12px 0}
+.cave-help button{background:#ffdf8c;color:#163b49;min-width:130px}
+.cave-help p{margin:12px 0 0;line-height:1.55;font-size:1.05rem}
+.cave-game .cave-tokens button[data-selected=true]{outline:4px solid #bd5b10;outline-offset:1px;background:#ffdd85;box-shadow:0 0 0 7px #ffdf8940;color:#173a4d}
+.cave-tokens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cave-tokens button{flex-wrap:wrap;min-height:76px;font-size:1rem}
+.cave-selection{font-weight:800;color:#195a59}
+.cave-code-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cave-code-slots button{min-width:0;min-height:88px;font-size:1rem;padding:10px}
+.cave-code-slots button[data-filled=true]{border:3px solid #74d6be;background:#e1f6da}
+.cave-example{border:2px solid #b1c6ad;border-radius:12px;padding:12px;background:#f9f4d8;color:#173d50;margin:12px 0}
+.cave-visual-sequence{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cave-visual-sequence>span{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;background:#173c50;color:#fff4d5;padding:8px 10px;border-radius:10px;font-weight:800;min-width:64px}
+.cave-visual-sequence small{color:#c6ebdd}
+.cave-visual-sequence .cave-current{outline:4px solid #b86613;background:#fff0b4;color:#173d50}
+.cave-visual-sequence .cave-current small{color:#173d50}
+.cave-silhouette{opacity:.42}
+.cave-stones{font-size:26px;letter-spacing:4px;color:#2d756e}
+.cave-board-scroll{overflow-x:auto;max-width:100%;margin:12px 6px 55px;position:relative;z-index:2;border-radius:12px}
+.cave-board-scroll .cave-light-board{min-width:calc(var(--columns)*50px + 4px);margin:0 auto}
+.cave-game .cave-light-cell{min-height:48px}
+.cave-toolbar button[data-matched=true]{background:#98e3cf}
+.cave-toolbar button small{display:block;font-size:22px}
+.cave-game .cave-tile[data-next-row=true]:not(:disabled){border:3px solid #ffe298;background:#416c72;box-shadow:0 0 8px #ffdf6260}
+.cave-game .cave-tile[data-selected=true]:not(:disabled){outline:3px solid #ffbc50;outline-offset:-5px}
+.cave-game .cave-pulses button[data-suggested=true]{outline:4px solid #ffe09b;outline-offset:2px}
+.cave-pulses button{flex-direction:column;gap:5px}
+.cave-game .cave-floor{gap:4px;padding:5px;margin-inline:0}
+.cave-game .cave-tile{min-width:40px;min-height:54px}
+.cave-work,.cave-code,.cave-weights section{min-width:0;overflow-wrap:anywhere}
+.cave-gear-rack button{width:100%;min-height:82px}
+.cave-help button:focus-visible{outline:3px solid white}
+.cave-game button[data-collected=true]{border-style:solid!important;border-color:#94f0cc!important}
+@media(min-width:700px){.cave-tokens,.cave-code-slots{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){
+ .cave-game .cave-zones button{min-height:54px;font-size:14px;min-width:90px}
+ .cave-game .cave-hotspot{max-width:60%;font-size:14px}
+ .cave-game .cave-weights section{min-width:100%;box-sizing:border-box}
+ .cave-game .cave-work{padding:10px}
+ .cave-game .cave-code{padding:8px}
+ .cave-game .cave-glyph{width:32px;height:32px}
+ .cave-game .cave-code-slots{padding:8px}
+ .cave-game .cave-tokens button{padding:10px 6px;font-size:15px}
+ .cave-inventory summary{min-height:48px;display:flex;align-items:center}
+}
+.cave-floor-scroll{max-width:100%;overflow-x:auto;position:relative;z-index:2;margin:10px 6px 25px}
+.cave-floor-scroll .cave-floor{min-width:276px;margin:0 auto}
+.cave-game .cave-tile{min-width:48px}
+.cave-game .cave-hotspot{max-width:60%;left:20%}
+.cave-work .cave-help{color:#e2f5ea}
+@media(max-width:600px){.cave-scene{min-height:190px}.cave-heading .eyebrow{font-size:11px}.cave-radio{padding:10px;font-size:15px}.cave-heading p:last-child{font-size:14px}}

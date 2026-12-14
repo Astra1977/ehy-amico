@@ -1,4 +1,4 @@
-import { node, button, installDrag } from "./education-dom.js";
+import { node, button } from "./education-dom.js";
 import { CaveEngine } from "./cave-engine.js";
 import {
   CAVE_TITLES,
@@ -64,8 +64,9 @@ export function cave(ctx) {
   if (ctx.restart) engine = engine.restart();
   const root = node("section", undefined, "cave-game");
   ctx.play.append(root);
-  let selectedSymbol = "sole",
-    selectedGear = 0,
+  let selectedSymbol = null,
+    selectedGear = null,
+    helpLevels = {},
     panelController = new AbortController(),
     scene,
     avatar,
@@ -132,7 +133,7 @@ export function cave(ctx) {
     heading.append(
       node("p", "AVVENTURA 10 · IL MISTERO DELLA GROTTA", "eyebrow"),
       node("h2", CAVE_TITLES[ctx.stage - 1]),
-      node("p", "La montagna custodisce un segreto. Tu hai gli indizi."),
+      node("p", engine.hard ? "Osserva e collega gli indizi." : "Esploratore · 6–8 anni · Puoi provare tutte le volte che vuoi."),
     );
     root.append(heading);
     const modes = node("div", undefined, "cave-toolbar");
@@ -156,6 +157,21 @@ export function cave(ctx) {
       b.disabled = engine.s.moves > 0 || engine.s.won;
     }
     root.append(modes);
+    const help = node("div", undefined, "cave-help");
+    const helpButton = btn(help, "Aiutami", () => {
+      const key = engine.s.zone;
+      helpLevels[key] = Math.min(3, (helpLevels[key] || 0) + 1);
+      engine.message = juniorHints()[helpLevels[key] - 1];
+    });
+    helpButton.dataset.help = "";
+    helpButton.setAttribute("aria-controls", "cave-guidance");
+    if (helpLevels[engine.s.zone]) {
+      const text = node("p", juniorHints()[helpLevels[engine.s.zone] - 1]);
+      text.id = "cave-guidance";
+      text.setAttribute("role", "status");
+      help.append(text);
+    }
+
     notice = node("p", engine.message, "cave-radio");
     notice.setAttribute("role", "status");
     root.append(notice);
@@ -191,6 +207,7 @@ export function cave(ctx) {
     positionAvatar();
     const work = node("div", undefined, "cave-work");
     root.append(work);
+    work.append(help);
     if (ctx.stage === 1) entrance(work);
     if (ctx.stage === 2) lightRoom(work);
     if (ctx.stage === 3) floorRoom(work);
@@ -204,6 +221,7 @@ export function cave(ctx) {
       () => {
         engine = engine.restart();
         focusTile = 2;
+        selectedSymbol = selectedGear = null; helpLevels = {};
       },
       "secondary",
     );
@@ -252,7 +270,8 @@ export function cave(ctx) {
       "cave-hotspot",
     );
     prop.dataset.clue = index;
-    prop.style.left = ["16%", "60%", "43%"][index];
+    prop.dataset.collected = engine.s.clues.includes(index);
+    prop.style.left = ["16%", "32%", "25%"][index];
     prop.style.top = ["32%", "42%", "28%"][index];
     prop.prepend(
       glyph(engine.door.order[Math.min(index, engine.door.order.length - 1)]),
@@ -263,7 +282,7 @@ export function cave(ctx) {
         "p",
         engine.hard
           ? "Le incisioni descrivono relazioni: ricostruisci l’ordine completo."
-          : "Esplora tutte e tre le zone. Gli indizi dicono quale simbolo viene prima, in mezzo e alla fine.",
+          : "Tocca le tre zone. In ognuna raccogli l’indizio luminoso.",
       ),
     );
     if (engine.s.zone === 2) {
@@ -271,7 +290,7 @@ export function cave(ctx) {
       btn(work, "Aziona il portone", () => engine.advance());
     } else
       work.append(
-        node("p", "Gli indizi raccolti restano nel taccuino qui sotto."),
+        node("p", "Ora tocca il nome della zona successiva, qui sopra."),
       );
   }
   function codeBoard(parent) {
@@ -285,11 +304,13 @@ export function cave(ctx) {
     const tokens = node("div", undefined, "cave-tokens");
     board.append(tokens);
     for (const name of SYMBOLS) {
-      const b = btn(tokens, name, () => (selectedSymbol = name));
+      const b = btn(tokens, name, () => { selectedSymbol = name; engine.message = name + " selezionato" + ". Ora tocca una casella numerata."; });
       b.prepend(glyph(name));
-      b.dataset.drag = name;
+      b.dataset.symbol = name;
       b.setAttribute("aria-pressed", String(selectedSymbol === name));
+      b.dataset.selected = selectedSymbol === name;
     }
+    board.append(node("p", selectedSymbol ? "Selezionato · " + selectedSymbol + ". Tocca una casella." : "Tocca un simbolo per iniziare.", "cave-selection"));
     const slots = node("div", undefined, "cave-code-slots");
     board.append(slots);
     for (let i = 0; i < engine.codeAnswer.length; i++) {
@@ -297,41 +318,23 @@ export function cave(ctx) {
         b = btn(slots, `Runa ${i + 1}: ${symbol || "vuota"}`, () =>
           engine.setSymbol(i, selectedSymbol),
         );
-      b.dataset.drop = String(i);
+      b.disabled = selectedSymbol === null;
       b.dataset.slot = i;
       if (symbol) b.prepend(glyph(symbol));
+      b.dataset.filled = Boolean(symbol);
     }
     board.append(
       node(
         "p",
-        "Scegli un simbolo, poi tocca un alloggiamento. Puoi anche trascinarlo.",
+        "1. Tocca un simbolo. 2. Tocca una casella con il numero.",
       ),
     );
+    if (!engine.hard) {
+      board.prepend(visualSequence(engine.codeAnswer, "Copia questa fila"));
+    }
     parent.append(board);
-    // The shared drag helper needs a scoped context so replacing the scene releases its listeners.
-    installDrag(
-      board,
-      {
-        listen,
-        onCleanup: (fn) =>
-          panelController.signal.addEventListener("abort", fn, { once: true }),
-        play: ctx.play,
-        get paused() {
-          return ctx.paused;
-        },
-      },
-      (name) => {
-        selectedSymbol = name;
-        paint();
-      },
-      (name, slot) => {
-        if (ctx.paused) return;
-        engine.setSymbol(Number(slot), name);
-        persist();
-        paint();
-      },
-    );
   }
+
   function lightRoom(work) {
     work.append(
       node("h3", "Porta la luce fino al sensore"),
@@ -339,7 +342,7 @@ export function cave(ctx) {
         "p",
         engine.hard
           ? "Quattro riflessioni e tre cristalli: segui la luce una casella alla volta."
-          : "Il fascio deve attraversare entrambi i cristalli e raggiungere il sensore. Gli ostacoli fermano la luce.",
+          : "Accendi la torcia. Tocca gli specchi per fare le curve. Porta la luce al cerchio.",
       ),
     );
     beamBoard(scene);
@@ -347,7 +350,7 @@ export function cave(ctx) {
       work.append(
         node(
           "p",
-          "Taccuino della luce: uno specchio / manda la luce che arriva da sinistra verso l’alto. Da sotto, la manda a destra. Lo specchio \\ fa la curva opposta.",
+          "Esempio · luce → specchio / ↑. Vai nella Galleria degli specchi.",
         ),
       );
     btn(work, engine.s.lightOn ? "Spegni la torcia" : "Accendi la torcia", () =>
@@ -444,13 +447,24 @@ export function cave(ctx) {
       }),
     );
     board.append(ray);
-    parent.append(board);
+    const scroll = node("div", undefined, "cave-board-scroll");
+    scroll.append(board);
+    parent.append(scroll);
   }
   function mirrorControls(parent) {
     const controls = node("div", undefined, "cave-toolbar");
     for (let i = 0; i < engine.light.mirrors.length; i++)
-      btn(controls, "Ruota specchio " + (i + 1), () => engine.rotateMirror(i));
+      btn(controls, "Ruota specchio " + (i + 1), () => engine.rotateMirror(i)).setAttribute("aria-label", "Ruota specchio " + (i + 1));
     parent.append(controls);
+    if (!engine.hard) {
+      parent.append(node("p", "Esempio · luce → specchio / ↑", "cave-example"));
+      for (let i = 0; i < engine.light.mirrors.length; i++) {
+        const b = controls.children[i];
+        const done = engine.s.mirrors[i] === engine.light.mirrors[i].goal;
+        b.dataset.matched = done;
+        b.append(node("small", done ? " ✓" : " → " + engine.light.mirrors[i].goal));
+      }
+    }
   }
   function floorRoom(work) {
     if (engine.s.zone === 0) {
@@ -476,9 +490,15 @@ export function cave(ctx) {
         "p",
         "Il motivo inciso si ripete: " +
           engine.floor.motif.join(" → ") +
-          ". Ogni passo sale di una riga, sulla stessa colonna o su una vicina.",
+          ". Tocca una pietra nella riga illuminata.",
       ),
     );
+    if (!engine.hard) {
+      work.append(visualSequence(engine.floor.motif, "Il ritmo si ripete"));
+      const next = engine.floor.motif[engine.s.floorStep % engine.floor.motif.length];
+      if (engine.s.floorStep < engine.floor.rows - 1)
+        work.append(visualSequence([next], "Adesso cerca"));
+    }
     if (engine.s.zone === 1) {
       const board = node("div", undefined, "cave-floor");
       board.style.setProperty("--columns", engine.floor.cols);
@@ -494,20 +514,26 @@ export function cave(ctx) {
             b = btn(
               board,
               `Riga ${step}, colonna ${col + 1}${symbol ? ", " + symbol : ""}${isPlayer ? ", esploratore" : ""}`,
-              () => engine.stepFloor(col),
+              () => { focusTile = col; return engine.stepFloor(col); },
               "cave-tile",
             );
+          b.setAttribute("aria-label", b.textContent);
+          b.textContent = "";
           b.dataset.step = step;
           b.dataset.col = col;
           b.disabled =
             step !== engine.s.floorStep + 1 ||
             Math.abs(col - engine.floorColumn) > 1;
           b.dataset.player = isPlayer;
+          b.dataset.nextRow = step === engine.s.floorStep + 1;
+          b.dataset.selected = step === engine.s.floorStep + 1 && col === focusTile;
           b.dataset.checkpoint = step === 3;
           if (symbol) b.append(glyph(symbol));
           if (isPlayer) b.append(image("cave-explorer", "cave-tile-explorer"));
         }
-      scene.append(board);
+      const floorScroll = node("div", undefined, "cave-floor-scroll");
+      floorScroll.append(board);
+      scene.append(floorScroll);
       const arrows = node("div", undefined, "cave-toolbar");
       btn(arrows, "Seleziona piastrella a sinistra", () => {
         focusTile = Math.max(0, focusTile - 1);
@@ -522,7 +548,7 @@ export function cave(ctx) {
         arrows,
         node(
           "p",
-          `Passi sicuri ${engine.s.floorStep}/${engine.floor.rows - 1} · Checkpoint ${engine.s.floorCheckpoint}. Tastiera: ← → selezionano la colonna; ↑ cammina.`,
+          `Passi sicuri ${engine.s.floorStep}/${engine.floor.rows - 1}. Tocca una pietra, oppure usa ← → e ↑.`,
         ),
       );
     }
@@ -559,7 +585,7 @@ export function cave(ctx) {
       node("h3", "Dal movimento al ponte"),
       node(
         "p",
-        "Le ruote vicine si toccano solo con le dimensioni giuste. La leva avvia il moto; i contrappesi sollevano le sezioni. Una pietra in più può sbilanciarle.",
+        engine.hard ? "Collega le ruote, aziona la leva e bilancia i pesi." : "1. Monta le ruote. 2. Aggiungi le pietre. 3. Solleva la leva.",
       ),
     );
     bridgePicture(scene);
@@ -569,18 +595,19 @@ export function cave(ctx) {
         const b = btn(
           gears,
           `Ruota ${id + 1} · ${teeth} denti`,
-          () => (selectedGear = id),
+          () => { selectedGear = id; engine.message = "Ruota " + (id + 1) + " selezionata. Tocca un alloggiamento."; },
         );
         b.prepend(gearPicture(teeth));
         b.setAttribute("aria-pressed", String(selectedGear === id));
         b.dataset.gear = id;
+        b.dataset.selected = selectedGear === id;
       }
       work.append(gears);
       const rack = node("div", undefined, "cave-gear-rack");
       rack.append(
         node(
           "p",
-          "Asse motore: 8 denti. Distanza tra assi = metà della somma dei denti delle due ruote.",
+          engine.hard ? "Distanza tra assi = metà della somma dei denti." : "Tocca una ruota. Poi tocca la sagoma con lo stesso numero di denti.",
         ),
       );
       for (let i = 0; i < engine.s.gearSlots.length; i++) {
@@ -591,11 +618,18 @@ export function cave(ctx) {
             () => engine.placeGear(i, selectedGear),
           );
         b.dataset.gearSlot = i;
+        b.disabled = selectedGear === null;
         if (id !== null) b.prepend(gearPicture(engine.bridge.inventory[id]));
+        else if (!engine.hard) {
+          const shadow = gearPicture(engine.bridge.teeth[i + 1]);
+          shadow.classList.add("cave-silhouette");
+          b.prepend(shadow);
+          b.append(node("span", engine.bridge.teeth[i + 1] + " denti"));
+        }
         rack.append(
           node(
             "p",
-            `Distanza assi ${i + 1}: ${engine.bridge.axes[i + 1] - engine.bridge.axes[i]}${engine.hard ? "" : " · sagoma da " + engine.bridge.teeth[i + 1] + " denti"}`,
+            engine.hard ? `Distanza assi ${i + 1}: ${engine.bridge.axes[i + 1] - engine.bridge.axes[i]}` : "Sagoma " + (i+1) + " · " + engine.bridge.teeth[i+1] + " denti",
           ),
         );
       }
@@ -603,7 +637,7 @@ export function cave(ctx) {
         rack,
         node(
           "p",
-          "Una ruota si può spostare da un alloggiamento all’altro: non può occupare due assi insieme.",
+          "Puoi spostare una ruota e riprovare.",
         ),
       );
     }
@@ -615,6 +649,7 @@ export function cave(ctx) {
       for (const [i, target] of engine.bridge.targets.entries()) {
         const card = node("section");
         card.append(
+          node("p", "●".repeat(engine.s.weights[i]) + "○".repeat(Math.max(0, target - engine.s.weights[i])), "cave-stones"),
           node("h4", "Argano " + (i + 1)),
           node(
             "p",
@@ -633,7 +668,7 @@ export function cave(ctx) {
     work.append(
       node(
         "p",
-        `Trasmissione: ${engine.transmission ? "collegata, rapporto " + engine.transmission.toFixed(2) : "ferma"} · Ponte ${engine.bridgeReady ? "allineato" : "incompleto"}`,
+        engine.bridgeReady ? "Ponte pronto! Vai all’Accesso al ponte." : "Completa ruote, pietre e leva per alzare il ponte.",
       ),
     );
     if (engine.s.zone === 2)
@@ -781,7 +816,7 @@ export function cave(ctx) {
           "p",
           engine.hard
             ? "Prendi la prima runa della porta, la seconda del motivo del pavimento, l’ultima della porta e l’ultima del motivo."
-            : "Prendi la prima runa della porta, la seconda del motivo del pavimento e l’ultima della porta.",
+            : "Copia la fila illustrata. Tocca il simbolo, poi la sua casella.",
         ),
       );
       codeBoard(work);
@@ -821,13 +856,17 @@ export function cave(ctx) {
       work.append(
         node(
           "p",
-          "Ripeti l’ordine dei colori annotato nella sala dei cristalli. Ripetilo tante volte quanti ingranaggi hai montato sul ponte.",
+          engine.hard ? "Ripeti i colori del taccuino tante volte quante sono le ruote montate." : "Tocca i colori della fila. La freccia mostra la prossima nota.",
         ),
       );
+      if (!engine.hard) work.append(visualSequence(engine.pulseAnswer, "Suona da sinistra a destra", engine.s.pulse));
       const pads = node("div", undefined, "cave-pulses");
       for (const color of Object.keys(COLORS)) {
         const b = btn(pads, "Suona " + color, () => engine.pulse(color));
         b.style.setProperty("--crystal", COLORS[color]);
+        b.dataset.suggested = !engine.hard && engine.pulseAnswer[engine.s.pulse] === color;
+        b.setAttribute("aria-label", "Suona " + color);
+        if (!engine.hard && engine.pulseAnswer[engine.s.pulse] === color) b.append(node("small", " ← adesso"));
         b.disabled =
           !engine.codeCorrect ||
           !engine.beam.sensor ||
@@ -850,7 +889,7 @@ export function cave(ctx) {
   }
   function inventory() {
     const details = node("details", undefined, "cave-inventory");
-    details.open = ctx.stage === 5 || engine.s.clues.length > 0;
+    details.open = engine.hard && (ctx.stage === 5 || engine.s.clues.length > 0);
     details.append(node("summary", "Taccuino degli indizi"));
     if (ctx.stage === 1)
       for (const index of engine.s.clues)
@@ -905,6 +944,50 @@ export function cave(ctx) {
       ),
     );
     root.append(room);
+  }
+  function visualSequence(values, title, active = -1) {
+    const row = node("div", undefined, "cave-example");
+    row.append(node("strong", title));
+    const sequence = node("div", undefined, "cave-visual-sequence");
+    values.forEach((value, i) => {
+      const item = node("span", undefined, i === active ? "cave-current" : "");
+      item.append(node("small", String(i + 1)));
+      if (SYMBOLS.includes(value)) item.append(glyph(value));
+      else item.style.color = COLORS[value] || "inherit";
+      item.append(node("span", value));
+      if (active >= 0 && i < active) item.append(node("b", "✓"));
+      sequence.append(item);
+    });
+    row.append(sequence);
+    return row;
+  }
+  function juniorHints() {
+    const zone = engine.s.zone;
+    if (ctx.stage === 1) {
+      const missing = [0,1,2].find(i => !engine.s.clues.includes(i));
+      return ["Tocca il nome di una zona. Cerca il pulsante luminoso.",
+        missing === undefined ? "Hai tutti gli indizi. Vai al Portone di pietra." : "Vai a " + ZONES[0][missing] + " e tocca l’indizio.",
+        "Fila della porta · " + engine.codeAnswer.join(" → ") + ". Tocca ogni simbolo, poi la casella."];
+    }
+    if (ctx.stage === 2 || ctx.stage === 5 && zone === 1) {
+      const next = engine.light.mirrors.findIndex((m,i)=>engine.s.mirrors[i]!==m.goal);
+      return ["Accendi la torcia. Vai nella zona degli specchi.",
+        "La luce va dritta. Ogni tocco fa girare uno specchio.",
+        next < 0 ? "Il sensore è acceso. Vai all’uscita." : "Tocca Ruota specchio " + (next+1) + ". Deve diventare " + engine.light.mirrors[next].goal + "."];
+    }
+    if (ctx.stage === 3) {
+      const step = engine.s.floorStep + 1;
+      return ["Guarda il ritmo illustrato. Vai al Pavimento sospeso.",
+        "Tocca solo la riga illuminata. Scegli il prossimo simbolo del ritmo.",
+        step >= engine.floor.rows ? "Hai attraversato! Vai all’uscita." : "Adesso cerca " + engine.floor.motif[(step-1)%engine.floor.motif.length] + " nella colonna " + (engine.floor.path[step]+1) + "."];
+    }
+    if (ctx.stage === 4) return [
+      "Monta prima le ruote. Poi vai agli Argani del ponte.",
+      zone === 0 ? "Abbina i denti della ruota al numero della sagoma." : "Aggiungi pietre fino a riempire i cerchietti. Poi solleva la leva.",
+      "Ruote · " + engine.bridge.teeth.slice(1).join(" → ") + " denti. Pietre · " + engine.bridge.targets.join(" → ") + ". Solleva la leva e vai al ponte."];
+    return ["Prima le rune, poi gli specchi, poi i colori.",
+      zone === 0 ? "Copia la fila di simboli del taccuino." : "Guarda i colori. Tocca la prossima nota.",
+      zone === 0 ? "Rune · " + engine.codeAnswer.join(" → ") : engine.s.pulse < engine.pulseAnswer.length ? "Prossimo colore · " + engine.pulseAnswer[engine.s.pulse] : "Tocca Apri il santuario. Poi raccogli il cuore."];
   }
   ctx.getHints = () => {
     const area = engine.s.zone;

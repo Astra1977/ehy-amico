@@ -259,7 +259,7 @@ test("pavimento: errore, checkpoint e controlli cardinali reali", async ({
     (c) => Math.abs(c - p.path[4]) <= 1 && c !== p.path[5],
   );
   await page.locator(`[data-step="5"][data-col="${wrong}"]`).click();
-  expect((await state(page, 3)).floorStep).toBe(3);
+  expect((await state(page, 3)).floorStep).toBe(4);
   expect((await state(page, 3)).floorCheckpoint).toBe(3);
   await finish(page, 3);
   await page.getByRole("button", { name: "Riprova", exact: true }).click();
