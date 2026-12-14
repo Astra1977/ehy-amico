@@ -143,17 +143,29 @@ function showHome() {
   const caption = el("span", "VERSO L’IGNOTO, INSIEME", "hero-caption");
   visual.append(caption);
   hero.append(copy, visual);
-  // Lo speciale resta fuori dalle tappe e dall’archivio della Bussola.
-  const special = el("section", undefined, "section-head");
-  const title = el("div");
-  title.append(
-    el("p", "SPECIALE NATALIZIO", "eyebrow"),
-    el("h2", "Babbo Natale – Missione Regali"),
-  );
-  const play = el("a", "Gioca allo speciale", "button");
-  play.href = "./games/missione-regali/index.html";
-  special.append(title, play);
-  main.append(hero, stats(), special);
+  const featured = el("section", undefined, "featured");
+  featured.setAttribute("aria-labelledby", "featured-title");
+  const featuredTitle = el("h2", "Giochi in evidenza");
+  featuredTitle.id = "featured-title";
+  const specials = el("div", undefined, "featured-grid");
+  for (const [slug, name, badge, image] of [
+    ["missione-regali", "Babbo Natale – Missione Regali", "Speciale Natale 2026", "speciale-natale.png"],
+    ["tesoro-billy-orbo", "Il tesoro di Billy l’Orbo", "Nuova avventura", "speciale-billy.png"],
+  ]) {
+    const card = el("a", undefined, "featured-card");
+    card.href = "./games/" + slug + "/index.html";
+    const picture = el("img");
+    picture.src = "./assets/" + image;
+    picture.alt = "";
+    picture.width = 640;
+    picture.height = 360;
+    const content = el("div", undefined, "featured-copy");
+    content.append(el("small", badge), el("h3", name), el("span", "Gioca →", "featured-play"));
+    card.append(picture, content);
+    specials.append(card);
+  }
+  featured.append(featuredTitle, specials);
+  main.append(featured, hero, stats());
   const head = el("div", undefined, "section-head");
   const words = el("div");
   words.append(
@@ -161,7 +173,7 @@ function showHome() {
     el("h2", "Scegli la prossima scoperta"),
     el(
       "p",
-      "Otto avventure sono pronte: i mondi della scienza e del tempo ti aspettano!",
+      "Dieci avventure sono pronte: scegli la prossima tappa del tuo viaggio!",
     ),
   );
   head.append(words);

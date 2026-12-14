@@ -1241,9 +1241,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
         min-height: 24px;
       }
     }
+
+    .ehy-return{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:20;color:#fff4d8;background:#102842eb;border:1px solid #70bdb5;border-radius:12px;padding:8px 12px;font:800 13px system-ui;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+    .ehy-return:focus-visible{outline:3px solid #ffdc72}
+    body:has(#home[hidden])>.ehy-return{display:none}
+    .ehy-menu-return{display:block;color:#ffdf80;padding:12px;text-align:center}
   </style>
 </head>
 <body>
+  <a class="ehy-return" href="../../#home">← EHY AMICO!</a>
   <main id="stage" aria-label="Babbo Natale – Missione Regali">
     <canvas id="sky" aria-hidden="true"></canvas>
     <canvas id="scene" aria-hidden="true"></canvas>
@@ -2283,6 +2289,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */
         resume,
       );
       const opts = $('options');
+      const returnLink = document.createElement('a');
+      returnLink.href = '../../#home';
+      returnLink.className = 'ehy-menu-return';
+      returnLink.textContent = 'Torna a EHY AMICO!';
+      $('options').append(returnLink);
       button(opts, 'Registro Magico', () => register(pause));
       button(opts, 'Come si gioca', () => help(pause));
       button(opts, 'Menu iniziale', () => confirmHome(pause));
