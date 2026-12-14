@@ -2088,3 +2088,26 @@ footer {
 .trace-button:disabled {
   opacity: 0.6;
 }
+
+/* Speciali autonomi, prima delle avventure della Bussola. */
+.featured{margin:8px 0 28px}
+.featured>h2{font-size:clamp(24px,3vw,34px);margin:0 0 14px}
+.featured-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.featured-card{display:block;overflow:hidden;border-radius:22px;background:#102c42;color:#fff7d9;text-decoration:none;box-shadow:0 7px 0 #092031,0 12px 24px #092d3a26;border:2px solid #38677b;transition:transform .15s,border-color .15s}
+.featured-card:hover{transform:translateY(-3px);border-color:#f5c757}
+.featured-card:focus-visible{outline:4px solid #b64823;outline-offset:4px}
+.featured-card>img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.featured-copy{position:relative;padding:16px 96px 18px 20px}
+.featured-copy small{color:#8bf0d4;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.featured-copy h3{margin:5px 0 0;font-size:clamp(18px,2vw,24px);line-height:1.2;color:#fff3ce}
+.featured-play{position:absolute;right:16px;top:50%;transform:translateY(-50%);background:linear-gradient(#ffe49b,#ffbc48);border-radius:12px;color:#562c18;font-weight:900;padding:12px}
+@media(max-width:600px){
+ .featured{margin-top:0}.featured-grid{gap:12px;grid-template-columns:1fr}
+ .featured-card{border-radius:16px;display:grid;grid-template-columns:36% minmax(0,1fr);align-items:stretch}
+ .featured-card>img{height:100%;object-fit:cover;object-position:center}
+ .featured-copy{padding:12px}
+ .featured-copy h3{font-size:18px;margin:4px 0 8px}
+ .featured-copy small{font-size:10px}
+ .featured-play{position:static;transform:none;display:inline-block;padding:6px 12px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.featured-card{transition:none}}
