@@ -285,10 +285,10 @@ export class CaveEngine {
     this.s.moves++;
     const target = this.floor.motif[(step - 1) % this.floor.motif.length];
     if (this.floor.tiles[step - 1][col] !== target) {
-      this.s.errors++;
-      this.s.floorStep = this.s.floorCheckpoint;
+      if (this.hard) this.s.errors++;
+      if (this.hard) this.s.floorStep = this.s.floorCheckpoint;
       this.message =
-        "La pietra ti riporta al checkpoint. Nessun indizio è perso: riprendi il ritmo.";
+        this.hard ? "Torna al punto sicuro. Riprova il ritmo." : "Questo simbolo è diverso. Resta qui e prova un’altra pietra.";
       return false;
     }
     this.s.floorStep = step;
@@ -363,10 +363,10 @@ export class CaveEngine {
       return false;
     this.s.moves++;
     if (color !== this.pulseAnswer[this.s.pulse]) {
-      this.s.pulse = 0;
-      this.s.errors++;
+      if (this.hard) this.s.pulse = 0;
+      if (this.hard) this.s.errors++;
       this.message =
-        "Il tempio torna in ascolto. Rileggi l’ordine dei cristalli e il numero di ruote del ponte.";
+        this.hard ? "Ricomincia dal primo colore." : "Colore diverso. Riprova la stessa nota: le altre sono al sicuro.";
       return false;
     }
     this.s.pulse++;
@@ -393,7 +393,7 @@ export class CaveEngine {
                 this.s.pulse === this.pulseAnswer.length &&
                 this.hasArtifacts;
     if (!valid) {
-      this.s.errors++;
+      if (this.hard) this.s.errors++;
       this.message =
         "Il passaggio è ancora chiuso. Controlla gli indizi e osserva ciò che non si è attivato.";
       return false;
@@ -422,7 +422,7 @@ export class CaveEngine {
               : { sanctuary: true };
     const score = Math.max(
       100,
-      2000 + (this.hard ? 500 : 0) - this.s.moves * 5 - this.s.errors * 25,
+      this.hard ? 2500 - this.s.moves * 5 - this.s.errors * 25 : 2000,
     );
     this.s.records[this.s.mode] = Math.max(this.s.records[this.s.mode], score);
     this.message =

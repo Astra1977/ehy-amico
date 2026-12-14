@@ -143,7 +143,7 @@ test("Ingresso: indizi raccolti fisicamente, ordine verificato e nessuna apertur
 test("Pavimento: adiacenza, pattern, errori, checkpoint e rigiocabilità", () => {
   const layouts = new Set();
   for (let seed = 0; seed < 6; seed++) {
-    const e = new CaveEngine(3, { seed });
+    const e = new CaveEngine(3, { seed, mode: "investigator" });
     layouts.add(JSON.stringify(e.floor));
     e.moveZone(1);
     assert(!e.stepFloor(4));
@@ -263,4 +263,31 @@ test("Il tempio usa i reperti effettivi anche mescolando difficoltà e configura
     solve(e);
     assert(e.s.won);
   }
+});
+test("Junior: errori illimitati, nessun arretramento o perdita di punti, vecchi salvataggi intatti", () => {
+  const artifacts = {};
+  for (let stage = 1; stage <= 4; stage++)
+    artifacts[stage] = solve(new CaveEngine(stage, { seed: stage }, artifacts));
+  const floor = new CaveEngine(3, { seed: 1, errors: 9, records: { explorer: 2300 } });
+  floor.moveZone(1);
+  floor.stepFloor(floor.floor.path[1]);
+  const wrong = [0,1,2,3,4].find(c => Math.abs(c-floor.floorColumn)<=1 && c!==floor.floor.path[2]);
+  for (let i=0;i<30;i++) floor.stepFloor(wrong);
+  assert.equal(floor.s.floorStep,1);
+  assert.equal(floor.s.errors,9);
+  for(let i=2;i<floor.floor.rows;i++) assert(floor.stepFloor(floor.floor.path[i]));
+  floor.moveZone(2);floor.advance();
+  assert.equal(floor.s.records.explorer,2300);
+  const temple = new CaveEngine(5, null, artifacts);
+  temple.codeAnswer.forEach((s,i)=>temple.setSymbol(i,s));
+  solveLight(temple);temple.moveZone(2);
+  temple.pulse(temple.pulseAnswer[0]);
+  const bad = ["ambra","azzurro","verde"].find(c=>c!==temple.pulseAnswer[1]);
+  for(let i=0;i<30;i++)temple.pulse(bad);
+  assert.equal(temple.s.pulse,1);
+  assert.equal(temple.s.errors,0);
+  for(const color of temple.pulseAnswer.slice(1))temple.pulse(color);
+  temple.advance();temple.advance();
+  assert.equal(temple.s.records.explorer,2000);
+  assert(temple.s.won);
 });
