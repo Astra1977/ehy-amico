@@ -517,6 +517,8 @@ export function cave(ctx) {
               () => { focusTile = col; return engine.stepFloor(col); },
               "cave-tile",
             );
+          b.setAttribute("aria-label", b.textContent);
+          b.textContent = "";
           b.dataset.step = step;
           b.dataset.col = col;
           b.disabled =
